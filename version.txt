@@ -142,3 +142,8 @@ v1.4.3 — The Anti-Ambush List
 v1.4.4 — Five Days To Reflect
 - 將完成後評分及留言期限由 2 日延長至 5 日。
 - 同步更新待評分提示及自動鎖定邏輯，確保各入口使用相同期限。
+
+v1.4.5
+- 網頁版日曆的跨日活動改為連成一條線，由開始日連到結束日。
+- 拍拖跨日線改用同一種顏色，日子交界唔再斷色。
+- 登入頁「NR Wish List - UAT」只喺 UAT 顯示，Production 仍然係「NR Wish List」。
