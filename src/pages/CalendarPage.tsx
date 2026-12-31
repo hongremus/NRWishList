@@ -98,6 +98,30 @@ function getEventBarRadius(event: CalendarEvent, dateKey: string) {
   return "rounded-none";
 }
 
+const showConnectedMultiDayBars = true;
+
+function getDesktopEventBarRadius(event: CalendarEvent, dateKey: string, weekday: number) {
+  const startsSegment = event.startDate === dateKey || weekday === 0;
+  const endsSegment = event.endDate === dateKey || weekday === 6;
+  if (startsSegment && endsSegment) return "rounded-full";
+  if (startsSegment) return "rounded-l-full";
+  if (endsSegment) return "rounded-r-full";
+  return "rounded-none";
+}
+
+function getDesktopEventBarWidth(event: CalendarEvent, dateKey: string, weekday: number) {
+  const continuesToNextDay = event.endDate > dateKey && weekday !== 6;
+  return continuesToNextDay ? "calc(100% + 1rem)" : "calc(100% + 0.75rem)";
+}
+
+function getDesktopConnectedBarStyle(event: CalendarEvent) {
+  // Desktop connected bars: one flat color, no per-day border, so the bar does not look cut at day joins.
+  if (event.isRomantic) {
+    return "sm:bg-pink-100 sm:text-pink-700 dark:sm:bg-pink-900/50 dark:sm:text-pink-100";
+  }
+  return getEventStyle(event);
+}
+
 function getEventBarWidth(event: CalendarEvent, dateKey: string) {
   return "calc(100% + 0.625rem)";
 }
@@ -669,6 +693,14 @@ export default function CalendarPage() {
     [events],
   );
 
+  const desktopMultiDayLanes = useMemo(
+    () =>
+      getMobileMultiDayLanes(
+        events.filter((event) => event.startDate !== event.endDate),
+      ),
+    [events],
+  );
+
   return (
     <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gray-100 p-3 dark:bg-gray-800">
@@ -769,6 +801,17 @@ export default function CalendarPage() {
               .map((laneEvents) =>
                 laneEvents.find((event) => eventOccursOn(event, dateKey)),
               );
+            const desktopMultiDayEventsForDate = desktopMultiDayLanes.map(
+              (laneEvents) =>
+                laneEvents.find((event) => eventOccursOn(event, dateKey)),
+            );
+            const lastDesktopLaneIndex = desktopMultiDayEventsForDate.reduce(
+              (lastIndex, event, index) => (event ? index : lastIndex),
+              -1,
+            );
+            const desktopSingleDayEvents = dayEvents.filter(
+              (event) => event.startDate === event.endDate,
+            );
             const lastActiveLaneIndex = mobileMultiDayEventsForDate.reduce(
               (lastIndex, event, index) => (event ? index : lastIndex),
               -1,
@@ -869,23 +912,71 @@ export default function CalendarPage() {
                     </div>
                   </div>
                   <div className="hidden space-y-0.5 sm:block">
-                    {dayEvents.slice(0, 2).map((event) => (
-                      <div
-                        key={event.id}
-                        aria-label={`${getCalendarEventTitle(event, dateKey)}${!event.isAllDay && event.startTime ? ` ${formatShortTime(event.startTime)}` : ""}`}
-                        className={`truncate rounded px-1 text-[9px] font-bold ${getEventStyle(event)}`}
-                      >
-                        {event.isRomantic ? "💕 " : ""}
-                        {getCalendarEventTitle(event, dateKey)}
-                        {!event.isAllDay && event.startTime
-                          ? ` ${formatShortTime(event.startTime)}`
-                          : ""}
-                      </div>
-                    ))}
-                    {dayEvents.length > 2 && (
-                      <div className="text-[9px] text-gray-400">
-                        +{dayEvents.length - 2}
-                      </div>
+                    {showConnectedMultiDayBars ? (
+                      <>
+                        {desktopMultiDayEventsForDate
+                          .slice(0, lastDesktopLaneIndex + 1)
+                          .map((event, laneIndex) => (
+                            <div
+                              key={event?.id ?? `desktop-empty-lane-${laneIndex}`}
+                              className="flex h-5 w-full items-center"
+                            >
+                              {event && (
+                                <span
+                                  aria-label={`${getCalendarEventTitle(event, dateKey)}（跨日活動）`}
+                                  style={{ width: getDesktopEventBarWidth(event, dateKey, day.getDay()) }}
+                                  className={`relative z-50 -mx-1 flex h-5 shrink-0 items-center overflow-hidden px-1 text-[9px] font-bold ${getDesktopConnectedBarStyle(event)} ${getDesktopEventBarRadius(event, dateKey, day.getDay())}`}
+                                >
+                                  {(event.startDate === dateKey || day.getDay() === 0) && (
+                                    <span className="truncate">
+                                      {event.isRomantic ? "💕 " : ""}
+                                      {getCalendarEventTitle(event, dateKey)}
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        {desktopSingleDayEvents.slice(0, 2).map((event) => (
+                          <div
+                            key={event.id}
+                            aria-label={`${getCalendarEventTitle(event, dateKey)}${!event.isAllDay && event.startTime ? ` ${formatShortTime(event.startTime)}` : ""}`}
+                            className={`truncate rounded px-1 text-[9px] font-bold ${getEventStyle(event)}`}
+                          >
+                            {event.isRomantic ? "💕 " : ""}
+                            {getCalendarEventTitle(event, dateKey)}
+                            {!event.isAllDay && event.startTime
+                              ? ` ${formatShortTime(event.startTime)}`
+                              : ""}
+                          </div>
+                        ))}
+                        {desktopSingleDayEvents.length > 2 && (
+                          <div className="text-[9px] text-gray-400">
+                            +{desktopSingleDayEvents.length - 2}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {dayEvents.slice(0, 2).map((event) => (
+                          <div
+                            key={event.id}
+                            aria-label={`${getCalendarEventTitle(event, dateKey)}${!event.isAllDay && event.startTime ? ` ${formatShortTime(event.startTime)}` : ""}`}
+                            className={`truncate rounded px-1 text-[9px] font-bold ${getEventStyle(event)}`}
+                          >
+                            {event.isRomantic ? "💕 " : ""}
+                            {getCalendarEventTitle(event, dateKey)}
+                            {!event.isAllDay && event.startTime
+                              ? ` ${formatShortTime(event.startTime)}`
+                              : ""}
+                          </div>
+                        ))}
+                        {dayEvents.length > 2 && (
+                          <div className="text-[9px] text-gray-400">
+                            +{dayEvents.length - 2}
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

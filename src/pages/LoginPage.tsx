@@ -86,7 +86,7 @@ export default function LoginPage() {
             className="w-16 h-16 mx-auto rounded-2xl shadow-md mb-2"
           />
           <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-500 bg-clip-text text-transparent">
-            NR Wish List
+            {import.meta.env.MODE === "uat" ? "NR Wish List - UAT" : "NR Wish List"}
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 mt-1">我哋兩個嘅願望清單 💕</p>
         </div>
